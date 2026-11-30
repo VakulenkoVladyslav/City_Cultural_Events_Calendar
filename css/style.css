@@ -150,7 +150,7 @@ input:focus-visible, select:focus-visible, footer a:focus-visible {
 
 .event-card {
     padding: var(--space-md);
-    border-left: 4px solid var(--category-ink);
+    border-left: 4px solid var(--category-ink, var(--muted));
     background-color: var(--surface);
 }
 
@@ -175,8 +175,8 @@ input:focus-visible, select:focus-visible, footer a:focus-visible {
     margin-bottom: var(--space-sm);
     padding: var(--space-xs) var(--space-sm);
     border-radius: 0.75rem;
-    background-color: var(--category-bg);
-    color: var(--category-ink);
+    background-color: var(--category-bg, var(--details));
+    color: var(--category-ink, var(--muted));
     font-size: var(--small-text);
     font-weight: 700;
 }
@@ -185,6 +185,10 @@ input:focus-visible, select:focus-visible, footer a:focus-visible {
     margin-bottom: var(--space-xs);
     color: var(--muted);
     font-size: var(--small-text);
+}
+
+.events-empty {
+    grid-column: 1 / -1;
 }
 
 .event-date {
