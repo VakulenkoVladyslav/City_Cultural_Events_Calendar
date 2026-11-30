@@ -1,0 +1,152 @@
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: system-ui, sans-serif;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: #251e29;
+    background-color: #faf7f1;
+}
+
+.page-width {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 1rem;
+}
+
+header {
+    padding: 2rem 0 1.5rem;
+    border-bottom: 4px solid #f4cb83;
+    background-color: #281e32;
+    color: #fff;
+}
+
+h1, h2, h3 {
+    margin: 0 0 0.5rem;
+    line-height: 1.2;
+}
+
+h1 {
+    font-size: 2.5rem;
+}
+
+h2 {
+    font-size: 1.5rem;
+}
+
+h3 {
+    font-size: 1.2rem;
+}
+
+p {
+    margin: 0 0 0.5rem;
+}
+
+nav {
+    margin-top: 0.75rem;
+}
+
+nav a {
+    display: inline-block;
+    margin-right: 1rem;
+    color: #f4cb83;
+    text-underline-offset: 0.2em;
+}
+
+nav a:hover, nav a:focus-visible {
+    color: #fff;
+}
+
+nav a:focus-visible {
+    outline: 2px solid #f4cb83;
+    outline-offset: 3px;
+}
+
+main.page-width {
+    padding-top: 1.5rem;
+    padding-bottom: 0.75rem;
+}
+
+section + section {
+    margin-top: 1.75rem;
+}
+
+label {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-weight: 600;
+}
+
+input, select {
+    width: 100%;
+    max-width: 18rem;
+    margin: 0 0 0.75rem;
+    padding: 0.5rem 0.625rem;
+    border: 1px solid #807584;
+    border-radius: 0.25rem;
+    background-color: #fff;
+    color: inherit;
+    font: inherit;
+}
+
+input:focus-visible, select:focus-visible {
+    outline: 2px solid #6c3e83;
+    outline-offset: 2px;
+}
+
+.event-card {
+    margin-bottom: 10px;
+    padding: 16px;
+    border-left: 4px solid;
+    background-color: #fff;
+}
+
+.event-card--concert {
+    border-left-color: #6c3e83;
+}
+
+.event-card--exhibition {
+    border-left-color: #246754;
+}
+
+.event-category, .event-meta {
+    font-size: 0.875rem;
+    color: #51465a;
+}
+
+.event-category {
+    margin-bottom: 0.25rem;
+    font-weight: 700;
+}
+
+.event-meta {
+    margin-bottom: 0.25rem;
+}
+
+.event-card p:last-child, aside p:last-child, footer p:last-child {
+    margin-bottom: 0;
+}
+
+#selected-event {
+    max-width: 928px;
+    width: calc(100% - 2rem);
+    margin: 0 auto;
+    padding: 1rem;
+    border: 1px solid #a48f78;
+    background-color: #f1e8da;
+}
+
+footer.page-width {
+    padding-top: 1.25rem;
+    padding-bottom: 1.25rem;
+    font-size: 0.875rem;
+    color: #51465a;
+    overflow-wrap: break-word;
+}
+
+footer a {
+    color: #57346c;
+}
