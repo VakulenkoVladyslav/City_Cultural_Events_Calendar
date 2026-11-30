@@ -7,11 +7,66 @@
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-    <!-- Шапка з назвою застосунку та навігацією -->
-    <!-- Блок фільтра за датою та категорією -->
-    <!-- Список карток культурних подій -->
-    <!-- Блок деталей обраної події -->
-    <!-- Підвал -->
+    <header>
+        <h1>Афіша подій міста</h1>
+        <nav>
+            <a href="#events">Події</a>
+            <a href="#selected-event">Обрана подія</a>
+        </nav>
+    </header>
+
+    <main>
+        <section>
+            <h2>Фільтр за датою/категорією</h2>
+            <form>
+                <label for="event-date">Дата</label>
+                <input type="date" id="event-date" name="date">
+
+                <label for="event-category">Категорія</label>
+                <select id="event-category" name="category">
+                    <option value="all">Усі категорії</option>
+                    <option value="concert">Концерти</option>
+                    <option value="theater">Театр</option>
+                    <option value="exhibition">Виставки</option>
+                </select>
+            </form>
+            <p>Поля фільтра демонстраційні. Зміна значень не оновлює список подій.</p>
+        </section>
+
+        <section id="events">
+            <h2>Події</h2>
+            <p>Усі події та відомості про них наведено як демонстраційні приклади.</p>
+
+            <article>
+                <h3>Джазовий вечір у парку</h3>
+                <p>Жива музика під відкритим небом для всієї родини.</p>
+                <p>Дата й час: <time datetime="2026-12-12T18:00">12 грудня 2026 року, 18:00</time></p>
+                <p>Місце: літня сцена міського парку.</p>
+            </article>
+
+            <article>
+                <h3>Виставка сучасного мистецтва</h3>
+                <p>Експозиція робіт місцевих художників та скульпторів.</p>
+                <p>Дата й час: <time datetime="2026-12-13T15:00">13 грудня 2026 року, 15:00</time></p>
+                <p>Місце: виставкова зала міської галереї.</p>
+            </article>
+        </section>
+    </main>
+
+    <aside id="selected-event" aria-labelledby="selected-event-heading">
+        <h2 id="selected-event-heading">Обрана подія</h2>
+        <h3>Джазовий вечір у парку</h3>
+        <p>Демонстраційна подія. Міський джазовий ансамбль виконає класичні композиції та імпровізації.</p>
+        <p>Дата й час: <time datetime="2026-12-12T18:00">12 грудня 2026 року, 18:00</time></p>
+        <p>Місце: літня сцена міського парку.</p>
+        <p>Вартість: безкоштовно.</p>
+    </aside>
+
+    <footer>
+        <p>Навчальний проєкт із програмування вебзастосунків, варіант №5.</p>
+        <p>Демонстраційна адреса організаторів: <a href="mailto:events@example.com">events@example.com</a>.</p>
+    </footer>
+
     <script src="js/app.js"></script>
 </body>
 </html>
