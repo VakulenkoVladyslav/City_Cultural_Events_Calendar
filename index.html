@@ -8,7 +8,7 @@
 </head>
 <body>
     <header>
-        <div class="page-width">
+        <div class="page-width header-inner">
             <h1>Афіша подій міста</h1>
             <nav>
                 <a href="#events">Події</a>
@@ -17,54 +17,66 @@
         </div>
     </header>
 
-    <main class="page-width">
-        <section>
-            <h2>Фільтр за датою/категорією</h2>
-            <form>
-                <label for="event-date">Дата</label>
-                <input type="date" id="event-date" name="date">
+    <div class="page-width layout">
+        <main>
+            <section>
+                <h2>Фільтр за датою/категорією</h2>
+                <form>
+                    <label for="event-date">Дата</label>
+                    <input type="date" id="event-date" name="date">
 
-                <label for="event-category">Категорія</label>
-                <select id="event-category" name="category">
-                    <option value="all">Усі категорії</option>
-                    <option value="concert">Концерти</option>
-                    <option value="theater">Театр</option>
-                    <option value="exhibition">Виставки</option>
-                </select>
-            </form>
-            <p>Поля фільтра демонстраційні. Зміна значень не оновлює список подій.</p>
-        </section>
+                    <label for="event-category">Категорія</label>
+                    <select id="event-category" name="category">
+                        <option value="all">Усі категорії</option>
+                        <option value="concert">Концерти</option>
+                        <option value="theater">Театр</option>
+                        <option value="exhibition">Виставки</option>
+                    </select>
+                </form>
+                <p>Поля фільтра демонстраційні. Зміна значень не оновлює список подій.</p>
+            </section>
 
-        <section id="events">
-            <h2>Події</h2>
-            <p>Усі події та відомості про них наведено як демонстраційні приклади.</p>
+            <section id="events">
+                <h2>Події</h2>
+                <p>Усі події та відомості про них наведено як демонстраційні приклади.</p>
 
-            <article class="event-card event-card--concert">
-                <p class="event-category">Концерт</p>
-                <h3>Джазовий вечір у парку</h3>
-                <p>Жива музика під відкритим небом для всієї родини.</p>
-                <p class="event-meta">Дата й час: <time datetime="2026-12-12T18:00">12 грудня 2026 року, 18:00</time></p>
-                <p class="event-meta">Місце: літня сцена міського парку.</p>
-            </article>
+                <div class="event-grid">
+                    <article class="event-card event-card--concert">
+                        <p class="event-category">Концерт</p>
+                        <h3>Джазовий вечір у парку</h3>
+                        <p>Жива музика під відкритим небом для всієї родини.</p>
+                        <p class="event-meta">Дата й час: <time datetime="2026-12-12T18:00">12 грудня 2026 року, 18:00</time></p>
+                        <p class="event-meta">Місце: літня сцена міського парку.</p>
+                    </article>
 
-            <article class="event-card event-card--exhibition">
-                <p class="event-category">Виставка</p>
-                <h3>Виставка сучасного мистецтва</h3>
-                <p>Експозиція робіт місцевих художників та скульпторів.</p>
-                <p class="event-meta">Дата й час: <time datetime="2026-12-13T15:00">13 грудня 2026 року, 15:00</time></p>
-                <p class="event-meta">Місце: виставкова зала міської галереї.</p>
-            </article>
-        </section>
-    </main>
+                    <article class="event-card event-card--exhibition">
+                        <p class="event-category">Виставка</p>
+                        <h3>Виставка сучасного мистецтва</h3>
+                        <p>Експозиція робіт місцевих художників та скульпторів.</p>
+                        <p class="event-meta">Дата й час: <time datetime="2026-12-13T15:00">13 грудня 2026 року, 15:00</time></p>
+                        <p class="event-meta">Місце: виставкова зала міської галереї.</p>
+                    </article>
 
-    <aside id="selected-event" aria-labelledby="selected-event-heading">
-        <h2 id="selected-event-heading">Обрана подія</h2>
-        <h3>Джазовий вечір у парку</h3>
-        <p>Демонстраційна подія. Міський джазовий ансамбль виконає класичні композиції та імпровізації.</p>
-        <p class="event-meta">Дата й час: <time datetime="2026-12-12T18:00">12 грудня 2026 року, 18:00</time></p>
-        <p class="event-meta">Місце: літня сцена міського парку.</p>
-        <p class="event-meta">Вартість: безкоштовно.</p>
-    </aside>
+                    <article class="event-card event-card--theater">
+                        <p class="event-category">Театр</p>
+                        <h3>Лялькова вистава «Зимова казка»</h3>
+                        <p>Камерна вистава для дітей і дорослих про пригоди в засніженому місті.</p>
+                        <p class="event-meta">Дата й час: <time datetime="2026-12-19T16:00">19 грудня 2026 року, 16:00</time></p>
+                        <p class="event-meta">Місце: мала зала міського театру.</p>
+                    </article>
+                </div>
+            </section>
+        </main>
+
+        <aside id="selected-event" aria-labelledby="selected-event-heading">
+            <h2 id="selected-event-heading">Обрана подія</h2>
+            <h3>Джазовий вечір у парку</h3>
+            <p>Демонстраційна подія. Міський джазовий ансамбль виконає класичні композиції та імпровізації.</p>
+            <p class="event-meta">Дата й час: <time datetime="2026-12-12T18:00">12 грудня 2026 року, 18:00</time></p>
+            <p class="event-meta">Місце: літня сцена міського парку.</p>
+            <p class="event-meta">Вартість: безкоштовно.</p>
+        </aside>
+    </div>
 
     <footer class="page-width">
         <p>Навчальний проєкт із програмування вебзастосунків, варіант №5.</p>
