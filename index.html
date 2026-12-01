@@ -46,12 +46,22 @@
             <section id="events">
                 <h2>Події</h2>
                 <p>Початкові події наведено як демонстраційні приклади.</p>
+                <div class="holiday-source">
+                    <p>Свята України за 2026 рік із Nager.Date показано як загальноміські події.</p>
+                    <div id="holidays-controls" aria-busy="false">
+                        <button id="refresh-holidays" type="button">Оновити свята</button>
+                    </div>
+                    <p id="holidays-loading" class="form-status" role="status" aria-live="polite"></p>
+                    <p id="holidays-status" class="form-status" role="status" aria-live="polite"></p>
+                    <p id="holidays-error" class="form-error" aria-live="polite"></p>
+                </div>
 
                 <div id="event-filters" class="event-filters" role="group" aria-label="Фільтр за категорією">
                     <button type="button" data-category="" aria-pressed="true">Усі</button>
                     <button type="button" data-category="Концерт" aria-pressed="false">Концерти</button>
                     <button type="button" data-category="Виставка" aria-pressed="false">Виставки</button>
                     <button type="button" data-category="Театр" aria-pressed="false">Театр</button>
+                    <button type="button" data-category="Свято" aria-pressed="false">Свята</button>
                 </div>
 
                 <p id="events-count" aria-live="polite">Кількість подій: 1</p>

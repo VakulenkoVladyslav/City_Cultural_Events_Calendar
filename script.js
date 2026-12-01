@@ -1,4 +1,5 @@
 'use strict';
+const API_URL = 'https://date.nager.at/api/v3/PublicHolidays/2026/UA';
 console.log('script.js підключено');
 
 const events = [
@@ -37,7 +38,13 @@ const titleError = document.querySelector('#event-title-error');
 const formStatus = document.querySelector('#event-form-status');
 const eventFilters = document.querySelector('#event-filters');
 const filterButtons = eventFilters.querySelectorAll('button[data-category]');
+const holidayControls = document.querySelector('#holidays-controls');
+const refreshHolidaysButton = document.querySelector('#refresh-holidays');
+const holidaysLoading = document.querySelector('#holidays-loading');
+const holidaysStatus = document.querySelector('#holidays-status');
+const holidaysError = document.querySelector('#holidays-error');
 let activeCategory = '';
+let apiEvents = [];
 
 // Виводить події вибраної категорії та підраховує збіги.
 function printEventsByCategory(events, selectedCategory) {
@@ -92,6 +99,8 @@ function renderEvents(eventsToRender) {
             card.classList.add('event-card--exhibition');
         } else if (event.category === 'Театр') {
             card.classList.add('event-card--theater');
+        } else if (event.category === 'Свято') {
+            card.classList.add('event-card--holiday');
         }
 
         const category = document.createElement('p');
@@ -102,6 +111,15 @@ function renderEvents(eventsToRender) {
         title.textContent = event.title;
 
         card.append(category, title);
+        if (event.englishName) {
+            const englishName = document.createElement('p');
+            englishName.classList.add('event-meta');
+            const name = document.createElement('span');
+            name.lang = 'en';
+            name.textContent = event.englishName;
+            englishName.append('Назва англійською: ', name);
+            card.append(englishName);
+        }
         if (event.description) {
             const description = document.createElement('p');
             description.textContent = event.description;
@@ -136,12 +154,86 @@ function renderEvents(eventsToRender) {
     }
 }
 
-// Застосовує вибрану категорію до поточного масиву подій.
+// Застосовує вибрану категорію до локальних і завантажених подій.
 function renderFilteredEvents() {
+    const allEvents = [...events, ...apiEvents];
     const visibleEvents = activeCategory
-        ? events.filter((event) => event.category === activeCategory)
-        : events;
+        ? allEvents.filter((event) => event.category === activeCategory)
+        : allEvents;
     renderEvents(visibleEvents);
+}
+
+function formatEventDate(date) {
+    const [year, month, day] = date.split('-');
+    return `${day}.${month}.${year}`;
+}
+
+function showHolidayResult() {
+    if (!apiEvents.length) {
+        holidaysStatus.textContent = 'Для України за 2026 рік свят не знайдено.';
+        return;
+    }
+
+    const hint = activeCategory && activeCategory !== 'Свято'
+        ? ' Щоб їх побачити, виберіть «Свята» або «Усі».'
+        : '';
+    holidaysStatus.textContent = `Завантажено свят: ${apiEvents.length}.${hint}`;
+}
+
+// Завантажує свята з Nager.Date: https://date.nager.at/api/v3/PublicHolidays/2026/UA
+async function loadHolidays() {
+    if (refreshHolidaysButton.disabled) {
+        return;
+    }
+
+    refreshHolidaysButton.disabled = true;
+    holidayControls.setAttribute('aria-busy', 'true');
+    holidaysError.textContent = '';
+    holidaysStatus.textContent = '';
+    holidaysLoading.textContent = 'Завантаження свят…';
+
+    try {
+        const response = await fetch(API_URL);
+        if (!response.ok) {
+            const error = new Error(`Nager.Date HTTP ${response.status}`);
+            error.status = response.status;
+            throw error;
+        }
+
+        const holidays = await response.json();
+        if (!Array.isArray(holidays) || !holidays.every((holiday) =>
+            holiday && typeof holiday.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(holiday.date) &&
+            typeof holiday.localName === 'string' && holiday.localName.trim() &&
+            typeof holiday.name === 'string' && holiday.name.trim()
+        )) {
+            throw new SyntaxError('Некоректна структура JSON від Nager.Date');
+        }
+
+        apiEvents = holidays.map(({ date, localName, name }) => ({
+            title: localName,
+            englishName: name,
+            category: 'Свято',
+            datetime: date,
+            dateLabel: formatEventDate(date)
+        }));
+        renderFilteredEvents();
+        showHolidayResult();
+    } catch (error) {
+        console.error('Помилка завантаження свят Nager.Date:', error);
+        if (error.status === 404) {
+            holidaysError.textContent = 'Дані про події не знайдено';
+        } else if (error.status) {
+            holidaysError.textContent = `Сервіс свят повернув помилку (HTTP ${error.status}). Спробуйте ще раз пізніше.`;
+        } else if (error.name === 'SyntaxError') {
+            holidaysError.textContent = 'Сервіс свят повернув дані в неочікуваному форматі.';
+        } else {
+            holidaysError.textContent = 'Не вдалося завантажити події. Перевірте з’єднання та спробуйте ще раз';
+        }
+    } finally {
+        holidaysLoading.textContent = '';
+        holidayControls.setAttribute('aria-busy', 'false');
+        refreshHolidaysButton.disabled = false;
+    }
 }
 
 // Синхронізує нативну помилку й підказку з назвою без крайніх пробілів.
@@ -179,9 +271,7 @@ eventForm.addEventListener('submit', (event) => {
     const title = fields.get('title').trim();
     const category = fields.get('category');
     const datetime = fields.get('date');
-    const [year, month, day] = datetime.split('-');
-
-    events.push({ title, category, datetime, dateLabel: `${day}.${month}.${year}` });
+    events.push({ title, category, datetime, dateLabel: formatEventDate(datetime) });
     renderFilteredEvents();
     eventForm.reset();
     titleInput.setCustomValidity('');
@@ -204,10 +294,15 @@ eventFilters.addEventListener('click', (event) => {
         filterButton.setAttribute('aria-pressed', String(filterButton === button));
     }
     renderFilteredEvents();
+    if (holidaysStatus.textContent) {
+        showHolidayResult();
+    }
 });
 
 eventPlaceholder.remove();
-renderEvents(events);
+renderFilteredEvents();
+refreshHolidaysButton.addEventListener('click', loadHolidays);
+loadHolidays();
 
 const selectedCategory = 'Концерт';
 const unknownCategory = 'Кіно';

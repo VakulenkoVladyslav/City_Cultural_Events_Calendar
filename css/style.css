@@ -167,6 +167,16 @@ button:hover {
     background-color: var(--details);
 }
 
+button:disabled, button:disabled:hover {
+    background-color: var(--details);
+    color: var(--muted);
+    cursor: wait;
+}
+
+.holiday-source {
+    margin-bottom: var(--space-md);
+}
+
 .submit-event, .event-filters button[aria-pressed="true"] {
     background-color: var(--emphasis);
     color: var(--surface);
@@ -222,6 +232,11 @@ button:hover {
 .event-card--theater {
     --category-ink: #a64b20;
     --category-bg: #faeadd;
+}
+
+.event-card--holiday {
+    --category-ink: #79551a;
+    --category-bg: #fff1d2;
 }
 
 .event-category {
