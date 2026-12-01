@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Афіша подій міста</title>
     <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/vue@3.5.22/dist/vue.global.js" defer></script>
     <script src="script.js" defer></script>
 </head>
 <body>
@@ -19,16 +20,18 @@
     </header>
 
     <div class="page-width layout">
-        <main>
+        <main id="events-app" v-cloak>
             <section>
                 <h2 id="add-event-heading">Додати подію</h2>
-                <form id="add-event-form" class="event-form" aria-labelledby="add-event-heading">
+                <form id="add-event-form" class="event-form" aria-labelledby="add-event-heading" @submit.prevent="addEvent">
                     <label for="event-title">Назва</label>
-                    <input type="text" id="event-title" name="title" required pattern=".{3,}" aria-describedby="event-title-error">
-                    <p id="event-title-error" class="form-error" aria-live="polite"></p>
+                    <input type="text" id="event-title" name="title" required pattern=".{3,}" aria-describedby="event-title-error"
+                           ref="titleInput" v-model="form.title" :aria-invalid="titleError ? 'true' : null"
+                           @input="validateTitle($event.target)" @invalid="validateTitle($event.target)">
+                    <p id="event-title-error" class="form-error" aria-live="polite">{{ titleError }}</p>
 
                     <label for="event-category">Категорія</label>
-                    <select id="event-category" name="category" required>
+                    <select id="event-category" name="category" required v-model="form.category">
                         <option value="">Оберіть категорію</option>
                         <option value="Концерт">Концерт</option>
                         <option value="Виставка">Виставка</option>
@@ -36,10 +39,10 @@
                     </select>
 
                     <label for="event-date">Дата</label>
-                    <input type="date" id="event-date" name="date" required>
+                    <input type="date" id="event-date" name="date" required v-model="form.date">
 
                     <button class="submit-event" type="submit">Додати подію</button>
-                    <p id="event-form-status" class="form-status" role="status" aria-live="polite"></p>
+                    <p id="event-form-status" class="form-status" role="status" aria-live="polite">{{ formMessage }}</p>
                 </form>
             </section>
 
@@ -48,32 +51,28 @@
                 <p>Початкові події наведено як демонстраційні приклади.</p>
                 <div class="holiday-source">
                     <p>Свята України за 2026 рік із Nager.Date показано як загальноміські події.</p>
-                    <div id="holidays-controls" aria-busy="false">
-                        <button id="refresh-holidays" type="button">Оновити свята</button>
+                    <div id="holidays-controls" :aria-busy="loading">
+                        <button id="refresh-holidays" type="button" :disabled="loading" @click="loadHolidays">Оновити свята</button>
                     </div>
-                    <p id="holidays-loading" class="form-status" role="status" aria-live="polite"></p>
-                    <p id="holidays-status" class="form-status" role="status" aria-live="polite"></p>
-                    <p id="holidays-error" class="form-error" aria-live="polite"></p>
+                    <p id="holidays-loading" class="form-status" role="status" aria-live="polite">{{ loading ? 'Завантаження свят…' : '' }}</p>
+                    <p id="holidays-status" class="form-status" role="status" aria-live="polite">{{ holidayMessage }}</p>
+                    <p id="holidays-error" class="form-error" aria-live="polite">{{ holidayError }}</p>
                 </div>
 
                 <div id="event-filters" class="event-filters" role="group" aria-label="Фільтр за категорією">
-                    <button type="button" data-category="" aria-pressed="true">Усі</button>
-                    <button type="button" data-category="Концерт" aria-pressed="false">Концерти</button>
-                    <button type="button" data-category="Виставка" aria-pressed="false">Виставки</button>
-                    <button type="button" data-category="Театр" aria-pressed="false">Театр</button>
-                    <button type="button" data-category="Свято" aria-pressed="false">Свята</button>
+                    <button v-for="filter in filters" :key="filter.category" type="button"
+                            :data-category="filter.category" :aria-pressed="activeCategory === filter.category"
+                            @click="activeCategory = filter.category">{{ filter.label }}</button>
                 </div>
 
-                <p id="events-count" aria-live="polite">Кількість подій: 1</p>
+                <p id="events-count" aria-live="polite">Кількість подій: {{ visibleCount }}</p>
 
                 <div class="event-grid" id="events-list">
-                    <article class="event-card event-card--concert event-placeholder">
-                        <p class="event-category">Концерт</p>
-                        <h3>Джазовий вечір у парку</h3>
-                        <p>Жива музика під відкритим небом для всієї родини.</p>
-                        <p class="event-date">Дата й час: <time datetime="2026-12-12T18:00">12 грудня 2026 року, 18:00</time></p>
-                        <p class="event-meta">Місце: літня сцена міського парку.</p>
-                    </article>
+                    <template v-if="visibleCount">
+                        <event-card v-for="event in visibleEvents" :key="event.id"
+                                    v-bind="event" :today="today"></event-card>
+                    </template>
+                    <p v-else class="events-empty">Немає подій для відображення.</p>
                 </div>
             </section>
         </main>

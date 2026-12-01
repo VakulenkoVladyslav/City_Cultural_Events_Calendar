@@ -2,6 +2,10 @@
     box-sizing: border-box;
 }
 
+[v-cloak] {
+    display: none;
+}
+
 html {
     font-size: 100%;
     --text: #251e29;
@@ -270,6 +274,10 @@ button:disabled, button:disabled:hover {
     color: var(--emphasis);
     font-size: 1rem;
     font-weight: 700;
+}
+
+.event-days {
+    font-weight: 650;
 }
 
 .event-card p:last-child, aside p:last-child, footer p:last-child {

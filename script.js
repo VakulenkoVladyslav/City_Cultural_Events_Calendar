@@ -1,10 +1,13 @@
 'use strict';
+// Vue 3 обрано через можливість декларативного рендеру та computed без збірки.
 const API_URL = 'https://date.nager.at/api/v3/PublicHolidays/2026/UA';
-console.log('script.js підключено');
+const DAY_MS = 86400000;
 
-const events = [
+const initialEvents = [
     {
+        id: 'initial-jazz',
         title: 'Джазовий вечір у парку',
+        date: '2026-12-12',
         category: 'Концерт',
         description: 'Жива музика під відкритим небом для всієї родини.',
         datetime: '2026-12-12T18:00',
@@ -12,7 +15,9 @@ const events = [
         location: 'літня сцена міського парку.'
     },
     {
+        id: 'initial-art',
         title: 'Виставка сучасного мистецтва',
+        date: '2026-12-13',
         category: 'Виставка',
         description: 'Експозиція робіт місцевих художників та скульпторів.',
         datetime: '2026-12-13T15:00',
@@ -20,7 +25,9 @@ const events = [
         location: 'виставкова зала міської галереї.'
     },
     {
+        id: 'initial-puppet',
         title: 'Лялькова вистава «Зимова казка»',
+        date: '2026-12-19',
         category: 'Театр',
         description: 'Камерна вистава для дітей і дорослих про пригоди в засніженому місті.',
         datetime: '2026-12-19T16:00',
@@ -29,138 +36,26 @@ const events = [
     }
 ];
 
-const eventsList = document.querySelector('#events-list');
-const eventsCount = document.querySelector('#events-count');
-const eventPlaceholder = document.querySelector('.event-placeholder');
-const eventForm = document.querySelector('#add-event-form');
-const titleInput = document.querySelector('#event-title');
-const titleError = document.querySelector('#event-title-error');
-const formStatus = document.querySelector('#event-form-status');
-const eventFilters = document.querySelector('#event-filters');
-const filterButtons = eventFilters.querySelectorAll('button[data-category]');
-const holidayControls = document.querySelector('#holidays-controls');
-const refreshHolidaysButton = document.querySelector('#refresh-holidays');
-const holidaysLoading = document.querySelector('#holidays-loading');
-const holidaysStatus = document.querySelector('#holidays-status');
-const holidaysError = document.querySelector('#holidays-error');
-let activeCategory = '';
-let apiEvents = [];
-
-// Виводить події вибраної категорії та підраховує збіги.
-function printEventsByCategory(events, selectedCategory) {
-    let count = 0;
-
-    console.log(`Категорія: ${selectedCategory}`);
-    for (const event of events) {
-        if (event.category === selectedCategory) {
-            console.log(event.title);
-            count += 1;
-        }
-    }
-
-    console.log(`Знайдено подій: ${count}`);
-    if (count === 0) {
-        console.log('У цій категорії подій немає.');
-    }
+function localCalendarDate(now = new Date()) {
+    const year = String(now.getFullYear()).padStart(4, '0');
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
 }
 
-// Повертає тип культурної події за назвою категорії.
-function classifyCategory(category) {
-    if (category === 'Концерт') {
-        return 'Музична подія';
-    } else if (category === 'Виставка') {
-        return 'Мистецька подія';
-    } else if (category === 'Театр') {
-        return 'Театральна подія';
-    } else {
-        return 'Інша культурна подія';
+// Будує UTC-опору з календарних компонентів і відхиляє неіснуючі дати.
+function calendarTimestamp(date) {
+    if (!/^\d{4,}-\d{2}-\d{2}$/.test(date)) {
+        return NaN;
     }
-}
-
-// Залишає перші n символів і додає трикрапку, якщо текст довший за n.
-const shorten = (text, n) =>
-    text.length > n ? text.slice(0, n) + '…' : text;
-
-
-// Створює картки для переданих подій і оновлює підсумок.
-function renderEvents(eventsToRender) {
-    for (const previousItem of eventsList.querySelectorAll('article.event-card, .events-empty')) {
-        previousItem.remove();
+    const [year, month, day] = date.split('-').map(Number);
+    const utc = new Date(0);
+    utc.setUTCFullYear(year, month - 1, day);
+    if (year < 1 || utc.getUTCFullYear() !== year ||
+        utc.getUTCMonth() !== month - 1 || utc.getUTCDate() !== day) {
+        return NaN;
     }
-
-    for (const event of eventsToRender) {
-        const card = document.createElement('article');
-        card.classList.add('event-card');
-        card.dataset.category = event.category;
-
-        if (event.category === 'Концерт') {
-            card.classList.add('event-card--concert');
-        } else if (event.category === 'Виставка') {
-            card.classList.add('event-card--exhibition');
-        } else if (event.category === 'Театр') {
-            card.classList.add('event-card--theater');
-        } else if (event.category === 'Свято') {
-            card.classList.add('event-card--holiday');
-        }
-
-        const category = document.createElement('p');
-        category.classList.add('event-category');
-        category.textContent = event.category;
-
-        const title = document.createElement('h3');
-        title.textContent = event.title;
-
-        card.append(category, title);
-        if (event.englishName) {
-            const englishName = document.createElement('p');
-            englishName.classList.add('event-meta');
-            const name = document.createElement('span');
-            name.lang = 'en';
-            name.textContent = event.englishName;
-            englishName.append('Назва англійською: ', name);
-            card.append(englishName);
-        }
-        if (event.description) {
-            const description = document.createElement('p');
-            description.textContent = event.description;
-            card.append(description);
-        }
-
-        const date = document.createElement('p');
-        date.classList.add('event-date');
-        date.textContent = event.datetime.includes('T') ? 'Дата й час: ' : 'Дата: ';
-        const time = document.createElement('time');
-        time.setAttribute('datetime', event.datetime);
-        time.textContent = event.dateLabel;
-        date.append(time);
-
-        card.append(date);
-        if (event.location) {
-            const location = document.createElement('p');
-            location.classList.add('event-meta');
-            location.textContent = `Місце: ${event.location}`;
-            card.append(location);
-        }
-
-        eventsList.append(card);
-    }
-
-    eventsCount.textContent = `Кількість подій: ${eventsToRender.length}`;
-    if (eventsToRender.length === 0) {
-        const emptyMessage = document.createElement('p');
-        emptyMessage.classList.add('events-empty');
-        emptyMessage.textContent = 'Немає подій для відображення.';
-        eventsList.append(emptyMessage);
-    }
-}
-
-// Застосовує вибрану категорію до локальних і завантажених подій.
-function renderFilteredEvents() {
-    const allEvents = [...events, ...apiEvents];
-    const visibleEvents = activeCategory
-        ? allEvents.filter((event) => event.category === activeCategory)
-        : allEvents;
-    renderEvents(visibleEvents);
+    return utc.getTime();
 }
 
 function formatEventDate(date) {
@@ -168,167 +63,222 @@ function formatEventDate(date) {
     return `${day}.${month}.${year}`;
 }
 
-function showHolidayResult() {
-    if (!apiEvents.length) {
-        holidaysStatus.textContent = 'Для України за 2026 рік свят не знайдено.';
-        return;
-    }
+const EventCard = {
+    name: 'EventCard',
+    inheritAttrs: false,
+    props: {
+        title: { type: String, required: true },
+        category: { type: String, required: true },
+        date: { type: String, required: true },
+        today: { type: String, required: true },
+        datetime: String,
+        dateLabel: String,
+        englishName: String,
+        description: String,
+        location: String
+    },
+    computed: {
+        daysUntilEvent() {
+            return (calendarTimestamp(this.date) - calendarTimestamp(this.today)) / DAY_MS;
+        },
+        dayMessage() {
+            const days = this.daysUntilEvent;
+            if (!Number.isFinite(days)) {
+                return 'Дату події не визначено.';
+            }
+            if (days === 0) {
+                return 'Подія сьогодні';
+            }
 
-    const hint = activeCategory && activeCategory !== 'Свято'
-        ? ' Щоб їх побачити, виберіть «Свята» або «Усі».'
-        : '';
-    holidaysStatus.textContent = `Завантажено свят: ${apiEvents.length}.${hint}`;
-}
-
-// Завантажує свята з Nager.Date: https://date.nager.at/api/v3/PublicHolidays/2026/UA
-async function loadHolidays() {
-    if (refreshHolidaysButton.disabled) {
-        return;
-    }
-
-    refreshHolidaysButton.disabled = true;
-    holidayControls.setAttribute('aria-busy', 'true');
-    holidaysError.textContent = '';
-    holidaysStatus.textContent = '';
-    holidaysLoading.textContent = 'Завантаження свят…';
-
-    try {
-        const response = await fetch(API_URL);
-        if (!response.ok) {
-            const error = new Error(`Nager.Date HTTP ${response.status}`);
-            error.status = response.status;
-            throw error;
+            const amount = Math.abs(days);
+            const dayWord = new Intl.PluralRules('uk').select(amount);
+            const label = { one: 'день', few: 'дні', many: 'днів', other: 'дня' }[dayWord];
+            return days > 0
+                ? `До події: ${amount} ${label}`
+                : `Подія минула ${amount} ${label} тому`;
+        },
+        categoryClass() {
+            return {
+                'Концерт': 'event-card--concert',
+                'Виставка': 'event-card--exhibition',
+                'Театр': 'event-card--theater',
+                'Свято': 'event-card--holiday'
+            }[this.category];
         }
+    },
+    template: `
+        <article class="event-card" :class="categoryClass" :data-category="category">
+            <p class="event-category">{{ category }}</p>
+            <h3>{{ title }}</h3>
+            <p v-if="englishName" class="event-meta">Назва англійською: <span lang="en">{{ englishName }}</span></p>
+            <p v-if="description">{{ description }}</p>
+            <p v-if="Number.isFinite(daysUntilEvent)" class="event-date">
+                {{ datetime && datetime.includes('T') ? 'Дата й час:' : 'Дата:' }}
+                <time :datetime="datetime || date">{{ dateLabel || date }}</time>
+            </p>
+            <p class="event-meta event-days">{{ dayMessage }}</p>
+            <p v-if="location" class="event-meta">Місце: {{ location }}</p>
+        </article>
+    `
+};
 
-        const holidays = await response.json();
-        if (!Array.isArray(holidays) || !holidays.every((holiday) =>
-            holiday && typeof holiday.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(holiday.date) &&
-            typeof holiday.localName === 'string' && holiday.localName.trim() &&
-            typeof holiday.name === 'string' && holiday.name.trim()
-        )) {
-            throw new SyntaxError('Некоректна структура JSON від Nager.Date');
+Vue.createApp({
+    components: { EventCard },
+    data() {
+        return {
+            events: initialEvents.map((event) => ({ ...event })),
+            apiEvents: [],
+            filters: [
+                { category: '', label: 'Усі' },
+                { category: 'Концерт', label: 'Концерти' },
+                { category: 'Виставка', label: 'Виставки' },
+                { category: 'Театр', label: 'Театр' },
+                { category: 'Свято', label: 'Свята' }
+            ],
+            activeCategory: '',
+            form: { title: '', category: '', date: '' },
+            titleError: '',
+            formMessage: '',
+            nextEventId: 1,
+            today: localCalendarDate(),
+            midnightTimer: null,
+            loading: false,
+            holidaysLoaded: false,
+            holidayError: ''
+        };
+    },
+    computed: {
+        allEvents() {
+            return [...this.events, ...this.apiEvents];
+        },
+        visibleEvents() {
+            return this.activeCategory
+                ? this.allEvents.filter((event) => event.category === this.activeCategory)
+                : this.allEvents;
+        },
+        visibleCount() {
+            return this.visibleEvents.length;
+        },
+        holidayMessage() {
+            if (!this.holidaysLoaded) {
+                return '';
+            }
+            if (!this.apiEvents.length) {
+                return 'Для України за 2026 рік свят не знайдено.';
+            }
+            const hint = this.activeCategory && this.activeCategory !== 'Свято'
+                ? ' Щоб їх побачити, виберіть «Свята» або «Усі».'
+                : '';
+            return `Завантажено свят: ${this.apiEvents.length}.${hint}`;
         }
+    },
+    mounted() {
+        this.refreshToday();
+        document.addEventListener('visibilitychange', this.refreshToday);
+        this.loadHolidays();
+    },
+    beforeUnmount() {
+        clearTimeout(this.midnightTimer);
+        document.removeEventListener('visibilitychange', this.refreshToday);
+    },
+    methods: {
+        refreshToday() {
+            clearTimeout(this.midnightTimer);
+            const now = new Date();
+            this.today = localCalendarDate(now);
+            const nextMidnight = new Date(now);
+            nextMidnight.setHours(24, 0, 0, 0);
+            this.midnightTimer = setTimeout(this.refreshToday, nextMidnight - now);
+        },
+        validateTitle(input) {
+            const title = input.value.trim();
+            let message = '';
+            if (!title) {
+                message = 'Введіть назву події.';
+            } else if (Array.from(title).length < 3) {
+                message = 'Назва події має містити щонайменше 3 символи';
+            }
+            input.setCustomValidity(message);
+            this.titleError = message;
+        },
+        addEvent(event) {
+            const input = this.$refs.titleInput;
+            this.validateTitle(input);
+            if (!event.currentTarget.reportValidity()) {
+                return;
+            }
 
-        apiEvents = holidays.map(({ date, localName, name }) => ({
-            title: localName,
-            englishName: name,
-            category: 'Свято',
-            datetime: date,
-            dateLabel: formatEventDate(date)
-        }));
-        renderFilteredEvents();
-        showHolidayResult();
-    } catch (error) {
-        console.error('Помилка завантаження свят Nager.Date:', error);
-        if (error.status === 404) {
-            holidaysError.textContent = 'Дані про події не знайдено';
-        } else if (error.status) {
-            holidaysError.textContent = `Сервіс свят повернув помилку (HTTP ${error.status}). Спробуйте ще раз пізніше.`;
-        } else if (error.name === 'SyntaxError') {
-            holidaysError.textContent = 'Сервіс свят повернув дані в неочікуваному форматі.';
-        } else {
-            holidaysError.textContent = 'Не вдалося завантажити події. Перевірте з’єднання та спробуйте ще раз';
+            const { title, category, date } = this.form;
+            this.events.push({
+                id: `user-${this.nextEventId++}`,
+                title: title.trim(),
+                category,
+                date,
+                dateLabel: formatEventDate(date)
+            });
+            this.form = { title: '', category: '', date: '' };
+            input.setCustomValidity('');
+            this.titleError = '';
+            this.formMessage = this.activeCategory && category !== this.activeCategory
+                ? 'Подію додано. Щоб побачити її, виберіть «Усі» або її категорію.'
+                : 'Подію додано.';
+        },
+        // Завантажує свята з Nager.Date: https://date.nager.at/api/v3/PublicHolidays/2026/UA
+        async loadHolidays() {
+            if (this.loading) {
+                return;
+            }
+
+            this.loading = true;
+            this.holidaysLoaded = false;
+            this.holidayError = '';
+
+            try {
+                const response = await fetch(API_URL);
+                if (!response.ok) {
+                    const error = new Error(`Nager.Date HTTP ${response.status}`);
+                    error.status = response.status;
+                    throw error;
+                }
+
+                const holidays = await response.json();
+                if (!Array.isArray(holidays) || !holidays.every((holiday) =>
+                    holiday && typeof holiday.date === 'string' && Number.isFinite(calendarTimestamp(holiday.date)) &&
+                    typeof holiday.localName === 'string' && holiday.localName.trim() &&
+                    typeof holiday.name === 'string' && holiday.name.trim()
+                )) {
+                    throw new SyntaxError('Некоректна структура JSON від Nager.Date');
+                }
+
+                const occurrences = new Map();
+                this.apiEvents = holidays.map(({ date, localName, name }) => {
+                    const identity = JSON.stringify([date, localName, name]);
+                    const occurrence = (occurrences.get(identity) || 0) + 1;
+                    occurrences.set(identity, occurrence);
+                    return {
+                        id: `holiday-${identity}-${occurrence}`,
+                        title: localName,
+                        englishName: name,
+                        category: 'Свято',
+                        date,
+                        dateLabel: formatEventDate(date)
+                    };
+                });
+                this.holidaysLoaded = true;
+            } catch (error) {
+                console.error('Помилка завантаження свят Nager.Date:', error);
+                if (error.status === 404) {
+                    this.holidayError = 'Дані про події не знайдено';
+                } else if (error.status) {
+                    this.holidayError = `Сервіс свят повернув помилку (HTTP ${error.status}). Спробуйте ще раз пізніше.`;
+                } else if (error.name === 'SyntaxError') {
+                    this.holidayError = 'Сервіс свят повернув дані в неочікуваному форматі.';
+                } else {
+                    this.holidayError = 'Не вдалося завантажити події. Перевірте з’єднання та спробуйте ще раз';
+                }
+            } finally {
+                this.loading = false;
+            }
         }
-    } finally {
-        holidaysLoading.textContent = '';
-        holidayControls.setAttribute('aria-busy', 'false');
-        refreshHolidaysButton.disabled = false;
     }
-}
-
-// Синхронізує нативну помилку й підказку з назвою без крайніх пробілів.
-function validateTitle() {
-    const title = titleInput.value.trim();
-    let message = '';
-    if (!title) {
-        message = 'Введіть назву події.';
-    } else if (Array.from(title).length < 3) {
-        message = 'Назва події має містити щонайменше 3 символи';
-    }
-
-    titleInput.setCustomValidity(message);
-    titleError.textContent = message;
-    if (message) {
-        titleInput.setAttribute('aria-invalid', 'true');
-    } else {
-        titleInput.removeAttribute('aria-invalid');
-    }
-}
-
-// Перевіряє назву під час редагування та при нативній помилці поля.
-titleInput.addEventListener('input', validateTitle);
-titleInput.addEventListener('invalid', validateTitle);
-
-// Додає валідну подію й оновлює список без навігації.
-eventForm.addEventListener('submit', (event) => {
-    event.preventDefault();
-    validateTitle();
-    if (!eventForm.reportValidity()) {
-        return;
-    }
-
-    const fields = new FormData(eventForm);
-    const title = fields.get('title').trim();
-    const category = fields.get('category');
-    const datetime = fields.get('date');
-    events.push({ title, category, datetime, dateLabel: formatEventDate(datetime) });
-    renderFilteredEvents();
-    eventForm.reset();
-    titleInput.setCustomValidity('');
-    titleInput.removeAttribute('aria-invalid');
-    titleError.textContent = '';
-    formStatus.textContent = activeCategory && category !== activeCategory
-        ? 'Подію додано. Щоб побачити її, виберіть «Усі» або її категорію.'
-        : 'Подію додано.';
-});
-
-// Обробляє натискання кнопок категорій через їхній спільний контейнер.
-eventFilters.addEventListener('click', (event) => {
-    const button = event.target.closest('button[data-category]');
-    if (!button || !eventFilters.contains(button)) {
-        return;
-    }
-
-    activeCategory = button.dataset.category;
-    for (const filterButton of filterButtons) {
-        filterButton.setAttribute('aria-pressed', String(filterButton === button));
-    }
-    renderFilteredEvents();
-    if (holidaysStatus.textContent) {
-        showHolidayResult();
-    }
-});
-
-eventPlaceholder.remove();
-renderFilteredEvents();
-refreshHolidaysButton.addEventListener('click', loadHolidays);
-loadHolidays();
-
-const selectedCategory = 'Концерт';
-const unknownCategory = 'Кіно';
-const totalEvents = events.length;
-const hasEvents = totalEvents > 0;
-
-console.log(`Вибрана категорія: ${selectedCategory} (${typeof selectedCategory})`);
-console.log(`Усього подій: ${totalEvents} (${typeof totalEvents})`);
-console.log(`Є події: ${hasEvents} (${typeof hasEvents})`);
-
-printEventsByCategory(events, selectedCategory);
-printEventsByCategory(events, unknownCategory);
-
-console.log('Класифікація подій:');
-for (const event of events) {
-    console.log(`${event.title} — ${classifyCategory(event.category)}`);
-}
-console.log(`${unknownCategory} — ${classifyCategory(unknownCategory)}`);
-
-const longTitle = events[1].title;
-const shortTitle = events[0].title;
-const exactTitle = events[2].title;
-const exactLimit = exactTitle.length;
-
-console.log('Скорочення назв:');
-console.log(`n = 8: ${shorten(longTitle, 8)}`);
-console.log(`n = 40: ${shorten(shortTitle, 40)}`);
-console.log(`n = ${exactLimit} (точна довжина): ${shorten(exactTitle, exactLimit)}`);
-console.log(`n = 0: ${shorten(shortTitle, 0)}`);
+}).mount('#events-app');
