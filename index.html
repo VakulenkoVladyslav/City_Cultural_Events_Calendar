@@ -14,6 +14,7 @@
             <h1>Афіша подій міста</h1>
             <nav>
                 <a href="#events">Події</a>
+                <a href="#saved-events">Обрані події</a>
                 <a href="#selected-event">Обрана подія</a>
             </nav>
         </div>
@@ -70,10 +71,28 @@
                 <div class="event-grid" id="events-list">
                     <template v-if="visibleCount">
                         <event-card v-for="event in visibleEvents" :key="event.id"
-                                    v-bind="event" :today="today"></event-card>
+                                    v-bind="event" :today="today" :is-saved="savedIds.has(event.id)"
+                                    :storage-disabled="storageDisabled" @toggle-saved="toggleSaved"></event-card>
                     </template>
                     <p v-else class="events-empty">Немає подій для відображення.</p>
                 </div>
+            </section>
+
+            <section id="saved-events" aria-labelledby="saved-events-heading">
+                <h2 id="saved-events-heading">Обрані події</h2>
+                <p>Сховище: {{ storageMode }}.</p>
+                <p v-if="savedLoading" role="status">Завантаження обраного…</p>
+                <p v-else aria-live="polite">В обраному: {{ savedCount }}</p>
+                <p class="form-status" role="status" aria-live="polite">{{ savedMessage }}</p>
+                <p class="form-error" aria-live="polite">{{ savedError }}</p>
+                <div v-if="savedCount" class="event-grid">
+                    <event-card v-for="event in savedCards" :key="event.id"
+                                v-bind="event" :today="today" :is-saved="true"
+                                :can-update-saved="catalogIds.has(event.id)"
+                                :storage-disabled="storageDisabled" @toggle-saved="toggleSaved"
+                                @update-saved="updateSaved"></event-card>
+                </div>
+                <p v-else-if="!savedLoading && !savedError">У вас ще немає обраних подій.</p>
             </section>
         </main>
 

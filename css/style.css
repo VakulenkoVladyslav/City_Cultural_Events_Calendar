@@ -280,6 +280,17 @@ button:disabled, button:disabled:hover {
     font-weight: 650;
 }
 
+.saved-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    margin-top: var(--space-sm);
+}
+
+.saved-actions button {
+    font-size: var(--small-text);
+}
+
 .event-card p:last-child, aside p:last-child, footer p:last-child {
     margin-bottom: 0;
 }
