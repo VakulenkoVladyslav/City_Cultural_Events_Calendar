@@ -21,27 +21,40 @@
     <div class="page-width layout">
         <main>
             <section>
-                <h2>Фільтр за датою/категорією</h2>
-                <form>
-                    <label for="event-date">Дата</label>
-                    <input type="date" id="event-date" name="date">
+                <h2 id="add-event-heading">Додати подію</h2>
+                <form id="add-event-form" class="event-form" aria-labelledby="add-event-heading">
+                    <label for="event-title">Назва</label>
+                    <input type="text" id="event-title" name="title" required pattern=".{3,}" aria-describedby="event-title-error">
+                    <p id="event-title-error" class="form-error" aria-live="polite"></p>
 
                     <label for="event-category">Категорія</label>
-                    <select id="event-category" name="category">
-                        <option value="all">Усі категорії</option>
-                        <option value="concert">Концерти</option>
-                        <option value="theater">Театр</option>
-                        <option value="exhibition">Виставки</option>
+                    <select id="event-category" name="category" required>
+                        <option value="">Оберіть категорію</option>
+                        <option value="Концерт">Концерт</option>
+                        <option value="Виставка">Виставка</option>
+                        <option value="Театр">Театр</option>
                     </select>
+
+                    <label for="event-date">Дата</label>
+                    <input type="date" id="event-date" name="date" required>
+
+                    <button class="submit-event" type="submit">Додати подію</button>
+                    <p id="event-form-status" class="form-status" role="status" aria-live="polite"></p>
                 </form>
-                <p>Поля фільтра демонстраційні. Зміна значень не оновлює список подій.</p>
             </section>
 
             <section id="events">
                 <h2>Події</h2>
-                <p>Усі події та відомості про них наведено як демонстраційні приклади.</p>
+                <p>Початкові події наведено як демонстраційні приклади.</p>
 
-                <p id="events-count">Кількість подій: 1</p>
+                <div id="event-filters" class="event-filters" role="group" aria-label="Фільтр за категорією">
+                    <button type="button" data-category="" aria-pressed="true">Усі</button>
+                    <button type="button" data-category="Концерт" aria-pressed="false">Концерти</button>
+                    <button type="button" data-category="Виставка" aria-pressed="false">Виставки</button>
+                    <button type="button" data-category="Театр" aria-pressed="false">Театр</button>
+                </div>
+
+                <p id="events-count" aria-live="polite">Кількість подій: 1</p>
 
                 <div class="event-grid" id="events-list">
                     <article class="event-card event-card--concert event-placeholder">

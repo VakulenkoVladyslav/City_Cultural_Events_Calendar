@@ -137,9 +137,64 @@ input, select {
     font: inherit;
 }
 
-input:focus-visible, select:focus-visible, footer a:focus-visible {
+input:focus-visible, select:focus-visible, button:focus-visible, footer a:focus-visible {
     outline: 2px solid var(--emphasis);
     outline-offset: 2px;
+}
+
+.event-form {
+    padding: var(--space-md);
+    border: 1px solid var(--detail-border);
+    background-color: var(--surface);
+}
+
+.event-form input, .event-form select, .submit-event {
+    display: block;
+}
+
+button {
+    max-width: 100%;
+    padding: var(--space-sm) 0.75rem;
+    border: 1px solid var(--emphasis);
+    border-radius: 0.25rem;
+    background-color: var(--surface);
+    color: var(--emphasis);
+    font: inherit;
+    cursor: pointer;
+}
+
+button:hover {
+    background-color: var(--details);
+}
+
+.submit-event, .event-filters button[aria-pressed="true"] {
+    background-color: var(--emphasis);
+    color: var(--surface);
+    font-weight: 650;
+}
+
+.submit-event:hover, .event-filters button[aria-pressed="true"]:hover {
+    background-color: var(--header);
+}
+
+.event-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    margin-bottom: var(--space-md);
+}
+
+.form-error {
+    color: #8a2739;
+}
+
+.form-status {
+    margin: var(--space-sm) 0 0;
+    color: var(--emphasis);
+}
+
+.form-error:empty, .form-status:empty {
+    margin: 0;
 }
 
 .event-grid {

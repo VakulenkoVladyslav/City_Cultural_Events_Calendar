@@ -31,6 +31,13 @@ const events = [
 const eventsList = document.querySelector('#events-list');
 const eventsCount = document.querySelector('#events-count');
 const eventPlaceholder = document.querySelector('.event-placeholder');
+const eventForm = document.querySelector('#add-event-form');
+const titleInput = document.querySelector('#event-title');
+const titleError = document.querySelector('#event-title-error');
+const formStatus = document.querySelector('#event-form-status');
+const eventFilters = document.querySelector('#event-filters');
+const filterButtons = eventFilters.querySelectorAll('button[data-category]');
+let activeCategory = '';
 
 // Виводить події вибраної категорії та підраховує збіги.
 function printEventsByCategory(events, selectedCategory) {
@@ -94,22 +101,29 @@ function renderEvents(eventsToRender) {
         const title = document.createElement('h3');
         title.textContent = event.title;
 
-        const description = document.createElement('p');
-        description.textContent = event.description;
+        card.append(category, title);
+        if (event.description) {
+            const description = document.createElement('p');
+            description.textContent = event.description;
+            card.append(description);
+        }
 
         const date = document.createElement('p');
         date.classList.add('event-date');
-        date.textContent = 'Дата й час: ';
+        date.textContent = event.datetime.includes('T') ? 'Дата й час: ' : 'Дата: ';
         const time = document.createElement('time');
         time.setAttribute('datetime', event.datetime);
         time.textContent = event.dateLabel;
         date.append(time);
 
-        const location = document.createElement('p');
-        location.classList.add('event-meta');
-        location.textContent = `Місце: ${event.location}`;
+        card.append(date);
+        if (event.location) {
+            const location = document.createElement('p');
+            location.classList.add('event-meta');
+            location.textContent = `Місце: ${event.location}`;
+            card.append(location);
+        }
 
-        card.append(category, title, description, date, location);
         eventsList.append(card);
     }
 
@@ -121,6 +135,76 @@ function renderEvents(eventsToRender) {
         eventsList.append(emptyMessage);
     }
 }
+
+// Застосовує вибрану категорію до поточного масиву подій.
+function renderFilteredEvents() {
+    const visibleEvents = activeCategory
+        ? events.filter((event) => event.category === activeCategory)
+        : events;
+    renderEvents(visibleEvents);
+}
+
+// Синхронізує нативну помилку й підказку з назвою без крайніх пробілів.
+function validateTitle() {
+    const title = titleInput.value.trim();
+    let message = '';
+    if (!title) {
+        message = 'Введіть назву події.';
+    } else if (Array.from(title).length < 3) {
+        message = 'Назва події має містити щонайменше 3 символи';
+    }
+
+    titleInput.setCustomValidity(message);
+    titleError.textContent = message;
+    if (message) {
+        titleInput.setAttribute('aria-invalid', 'true');
+    } else {
+        titleInput.removeAttribute('aria-invalid');
+    }
+}
+
+// Перевіряє назву під час редагування та при нативній помилці поля.
+titleInput.addEventListener('input', validateTitle);
+titleInput.addEventListener('invalid', validateTitle);
+
+// Додає валідну подію й оновлює список без навігації.
+eventForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    validateTitle();
+    if (!eventForm.reportValidity()) {
+        return;
+    }
+
+    const fields = new FormData(eventForm);
+    const title = fields.get('title').trim();
+    const category = fields.get('category');
+    const datetime = fields.get('date');
+    const [year, month, day] = datetime.split('-');
+
+    events.push({ title, category, datetime, dateLabel: `${day}.${month}.${year}` });
+    renderFilteredEvents();
+    eventForm.reset();
+    titleInput.setCustomValidity('');
+    titleInput.removeAttribute('aria-invalid');
+    titleError.textContent = '';
+    formStatus.textContent = activeCategory && category !== activeCategory
+        ? 'Подію додано. Щоб побачити її, виберіть «Усі» або її категорію.'
+        : 'Подію додано.';
+});
+
+// Обробляє натискання кнопок категорій через їхній спільний контейнер.
+eventFilters.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-category]');
+    if (!button || !eventFilters.contains(button)) {
+        return;
+    }
+
+    activeCategory = button.dataset.category;
+    for (const filterButton of filterButtons) {
+        filterButton.setAttribute('aria-pressed', String(filterButton === button));
+    }
+    renderFilteredEvents();
+});
 
 eventPlaceholder.remove();
 renderEvents(events);
