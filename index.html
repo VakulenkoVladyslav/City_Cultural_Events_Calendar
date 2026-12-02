@@ -47,6 +47,18 @@
                 </form>
             </section>
 
+            <section id="upcoming-events" aria-labelledby="upcoming-events-heading">
+                <h2 id="upcoming-events-heading">Найближчі події</h2>
+                <p>Шкала наближення: 0 % за 30 днів або раніше, 100 % у день події.</p>
+                <transition-group v-if="upcomingEvents.length" name="upcoming" tag="div" class="event-grid" appear
+                                  @leave="(_element, done) => done()">
+                    <event-card v-for="event in upcomingEvents" :key="event.id"
+                                v-bind="event" :today="today" :is-saved="savedIds.has(event.id)"
+                                :storage-disabled="storageDisabled" @toggle-saved="toggleSaved"></event-card>
+                </transition-group>
+                <p v-else>Найближчих подій поки немає.</p>
+            </section>
+
             <section id="events">
                 <h2>Події</h2>
                 <p>Початкові події наведено як демонстраційні приклади.</p>

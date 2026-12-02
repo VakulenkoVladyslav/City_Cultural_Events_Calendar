@@ -2,6 +2,7 @@
 // Vue 3 обрано через можливість декларативного рендеру та computed без збірки.
 const API_URL = 'https://date.nager.at/api/v3/PublicHolidays/2026/UA';
 const DAY_MS = 86400000;
+const APPROACH_DAYS = 30;
 
 const initialEvents = [
     {
@@ -237,9 +238,41 @@ const EventCard = {
         description: String,
         location: String
     },
+    data() {
+        return { progressReady: false, progressFrame: null };
+    },
+    mounted() {
+        if (!this.approachProgress || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            this.progressReady = true;
+            return;
+        }
+
+        // Дає браузеру намалювати порожню смугу перед зміною її ширини.
+        this.progressFrame = requestAnimationFrame(() => {
+            this.progressFrame = requestAnimationFrame(() => {
+                this.progressReady = true;
+                this.progressFrame = null;
+            });
+        });
+    },
+    beforeUnmount() {
+        if (this.progressFrame !== null) {
+            cancelAnimationFrame(this.progressFrame);
+        }
+    },
     computed: {
         daysUntilEvent() {
             return (calendarTimestamp(this.date) - calendarTimestamp(this.today)) / DAY_MS;
+        },
+        approachProgress() {
+            const days = this.daysUntilEvent;
+            if (!Number.isFinite(days) || days < 0) {
+                return null;
+            }
+            return Math.max(0, Math.min(100, (APPROACH_DAYS - days) / APPROACH_DAYS * 100));
+        },
+        progressLabel() {
+            return this.approachProgress === null ? '' : this.approachProgress.toFixed(1).replace(/\.0$/, '').replace('.', ',');
         },
         dayMessage() {
             const days = this.daysUntilEvent;
@@ -277,6 +310,14 @@ const EventCard = {
                 <time :datetime="datetime || date">{{ dateLabel || date }}</time>
             </p>
             <p class="event-meta event-days">{{ dayMessage }}</p>
+            <div v-if="approachProgress !== null" class="event-progress">
+                <p class="event-meta">Наближення: {{ progressLabel }} %</p>
+                <div class="event-progress-track" role="progressbar" :aria-label="'Наближення події: ' + title"
+                     aria-valuemin="0" aria-valuemax="100" :aria-valuenow="approachProgress"
+                     :aria-valuetext="dayMessage + '. Заповнення: ' + progressLabel + ' %.'">
+                    <div class="event-progress-fill" :style="{ width: (progressReady ? approachProgress : 0) + '%' }"></div>
+                </div>
+            </div>
             <p v-if="location" class="event-meta">Місце: {{ location }}</p>
             <div class="saved-actions">
                 <button type="button" :disabled="storageDisabled" @click="$emit('toggle-saved', id)"
@@ -346,6 +387,15 @@ Vue.createApp({
         },
         allEvents() {
             return [...this.events, ...this.apiEvents];
+        },
+        upcomingEvents() {
+            const today = calendarTimestamp(this.today);
+            return this.allEvents
+                .map((event) => ({ event, timestamp: calendarTimestamp(event.date) }))
+                .filter(({ timestamp }) => timestamp >= today)
+                .sort((first, second) => first.timestamp - second.timestamp)
+                .slice(0, 3)
+                .map(({ event }) => event);
         },
         visibleEvents() {
             return this.activeCategory

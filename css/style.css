@@ -280,6 +280,44 @@ button:disabled, button:disabled:hover {
     font-weight: 650;
 }
 
+.event-progress {
+    margin: var(--space-sm) 0;
+}
+
+.event-progress-track {
+    height: 0.5rem;
+    overflow: hidden;
+    border-radius: 0.25rem;
+    background-color: var(--details);
+}
+
+.event-progress-fill {
+    width: 0;
+    height: 100%;
+    background-color: var(--category-ink, var(--emphasis));
+    transition: width 0.45s ease-out;
+}
+
+.upcoming-enter-active {
+    transition: opacity 0.3s ease-out, transform 0.3s ease-out;
+}
+
+.upcoming-enter-from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .event-progress-fill, .upcoming-enter-active {
+        transition: none;
+    }
+
+    .upcoming-enter-from {
+        opacity: 1;
+        transform: none;
+    }
+}
+
 .saved-actions {
     display: flex;
     flex-wrap: wrap;
