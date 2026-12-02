@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Афіша подій міста</title>
     <link rel="stylesheet" href="css/style.css">
-    <script src="https://cdn.jsdelivr.net/npm/vue@3.5.22/dist/vue.global.js" defer></script>
+    <script src="assets/vendor/vue.global.js" defer></script>
     <script src="script.js" defer></script>
 </head>
 <body>
@@ -65,15 +65,14 @@
 
                 <section id="events">
                     <h2>Події</h2>
-                    <p>Початкові події наведено як демонстраційні приклади.</p>
-                    <div class="holiday-source">
-                        <p>Свята України за 2026 рік із Nager.Date показано як загальноміські події.</p>
-                        <div id="holidays-controls" :aria-busy="loading">
-                            <button id="refresh-holidays" type="button" :disabled="loading" @click="loadHolidays">Оновити свята</button>
+                    <p>Події з локального каталогу наведено як демонстраційні приклади.</p>
+                    <div class="catalog-source">
+                        <div id="catalog-controls" :aria-busy="loading">
+                            <button id="refresh-events" type="button" :disabled="loading" @click="loadEvents">Оновити події</button>
                         </div>
-                        <p id="holidays-loading" class="form-status" role="status" aria-live="polite">{{ loading ? 'Завантаження свят…' : '' }}</p>
-                        <p id="holidays-status" class="form-status" role="status" aria-live="polite">{{ holidayMessage }}</p>
-                        <p id="holidays-error" class="form-error" aria-live="polite">{{ holidayError }}</p>
+                        <p id="catalog-loading" class="form-status" role="status" aria-live="polite">{{ loading ? 'Завантаження подій…' : '' }}</p>
+                        <p id="catalog-status" class="form-status" role="status" aria-live="polite">{{ catalogMessage }}</p>
+                        <p id="catalog-error" class="form-error" aria-live="polite">{{ catalogError }}</p>
                     </div>
 
                     <div id="event-filters" class="event-filters" role="group" aria-label="Фільтр за категорією">
@@ -119,10 +118,10 @@
                 <event-card v-if="detailEvent" :key="detailEvent.id" v-bind="detailEvent" :today="today"
                             :is-saved="savedIds.has(detailEvent.id)" :show-details-link="false"
                             :storage-disabled="storageDisabled" @toggle-saved="toggleSaved"></event-card>
-                <p v-else-if="initialHolidaysPending || savedLoading" role="status">Завантаження даних події…</p>
+                <p v-else-if="initialEventsPending || savedLoading" role="status">Завантаження даних події…</p>
                 <template v-else>
                     <p>Подію не знайдено.</p>
-                    <p v-if="holidayError" class="form-error">{{ holidayError }}</p>
+                    <p v-if="catalogError" class="form-error">{{ catalogError }}</p>
                 </template>
             </section>
 

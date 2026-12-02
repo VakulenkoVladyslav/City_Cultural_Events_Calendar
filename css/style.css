@@ -205,7 +205,7 @@ button:disabled, button:disabled:hover {
     cursor: wait;
 }
 
-.holiday-source {
+.catalog-source {
     margin-bottom: var(--space-md);
 }
 

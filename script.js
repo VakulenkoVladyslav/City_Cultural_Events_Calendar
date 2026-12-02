@@ -1,6 +1,6 @@
 'use strict';
 // Vue 3 обрано через можливість декларативного рендеру та computed без збірки.
-const API_URL = 'https://date.nager.at/api/v3/PublicHolidays/2026/UA';
+const API_URL = '/api/events';
 const DAY_MS = 86400000;
 const APPROACH_DAYS = 30;
 const SITE_TITLE = 'Афіша подій міста';
@@ -396,9 +396,9 @@ Vue.createApp({
             today: localCalendarDate(),
             midnightTimer: null,
             loading: false,
-            initialHolidaysPending: true,
-            holidaysLoaded: false,
-            holidayError: ''
+            initialEventsPending: true,
+            catalogLoaded: false,
+            catalogError: ''
         };
     },
     computed: {
@@ -423,7 +423,11 @@ Vue.createApp({
             return this.savedLoading || !this.storageReady || this.savedPending;
         },
         allEvents() {
-            return [...this.events, ...this.apiEvents];
+            const merged = new Map(this.events.map((event) => [event.id, event]));
+            for (const event of this.apiEvents) {
+                merged.set(event.id, event);
+            }
+            return [...merged.values()];
         },
         detailEvent() {
             if (this.route.view !== 'details') {
@@ -454,17 +458,14 @@ Vue.createApp({
         visibleCount() {
             return this.visibleEvents.length;
         },
-        holidayMessage() {
-            if (!this.holidaysLoaded) {
+        catalogMessage() {
+            if (!this.catalogLoaded) {
                 return '';
             }
             if (!this.apiEvents.length) {
-                return 'Для України за 2026 рік свят не знайдено.';
+                return 'Сервер повернув порожній каталог.';
             }
-            const hint = this.activeCategory && this.activeCategory !== 'Свято'
-                ? ' Щоб їх побачити, виберіть «Свята» або «Усі».'
-                : '';
-            return `Завантажено свят: ${this.apiEvents.length}.${hint}`;
+            return `Завантажено подій із сервера: ${this.apiEvents.length}.`;
         }
     },
     watch: {
@@ -480,7 +481,7 @@ Vue.createApp({
         this.syncRoute();
         this.refreshToday();
         document.addEventListener('visibilitychange', this.refreshToday);
-        this.loadHolidays();
+        this.loadEvents();
         this.initializeSavedEvents();
     },
     beforeUnmount() {
@@ -640,62 +641,59 @@ Vue.createApp({
                 ? 'Подію додано. Щоб побачити її, виберіть «Усі» або її категорію.'
                 : 'Подію додано.';
         },
-        // Завантажує свята з Nager.Date: https://date.nager.at/api/v3/PublicHolidays/2026/UA
-        async loadHolidays() {
+        // Оновлює локальний каталог. Деталі використовують уже завантажені дані.
+        async loadEvents() {
             if (this.loading) {
                 return;
             }
 
             this.loading = true;
-            this.holidaysLoaded = false;
-            this.holidayError = '';
+            this.catalogLoaded = false;
+            this.catalogError = '';
 
             try {
                 const response = await fetch(API_URL);
                 if (!response.ok) {
-                    const error = new Error(`Nager.Date HTTP ${response.status}`);
+                    const error = new Error(`API подій HTTP ${response.status}`);
                     error.status = response.status;
                     throw error;
                 }
 
-                const holidays = await response.json();
-                if (!Array.isArray(holidays) || !holidays.every((holiday) =>
-                    holiday && typeof holiday.date === 'string' && Number.isFinite(calendarTimestamp(holiday.date)) &&
-                    typeof holiday.localName === 'string' && holiday.localName.trim() &&
-                    typeof holiday.name === 'string' && holiday.name.trim()
-                )) {
-                    throw new SyntaxError('Некоректна структура JSON від Nager.Date');
+                const data = await response.json();
+                const optionalFields = ['description', 'location', 'datetime', 'dateLabel', 'englishName'];
+                const ids = new Set();
+                if (!Array.isArray(data) || !data.every((event) => {
+                    if (!event || !['id', 'title', 'category', 'date'].every((field) =>
+                        typeof event[field] === 'string' && event[field].trim()
+                    ) || ids.has(event.id) || !Number.isFinite(calendarTimestamp(event.date)) ||
+                        !optionalFields.every((field) => event[field] === undefined || typeof event[field] === 'string')) {
+                        return false;
+                    }
+                    ids.add(event.id);
+                    return true;
+                })) {
+                    throw new SyntaxError('Некоректна структура JSON від API подій');
                 }
 
-                const occurrences = new Map();
-                this.apiEvents = holidays.map(({ date, localName, name }) => {
-                    const identity = JSON.stringify([date, localName, name]);
-                    const occurrence = (occurrences.get(identity) || 0) + 1;
-                    occurrences.set(identity, occurrence);
-                    return {
-                        id: `holiday-${identity}-${occurrence}`,
-                        title: localName,
-                        englishName: name,
-                        category: 'Свято',
-                        date,
-                        dateLabel: formatEventDate(date)
-                    };
-                });
-                this.holidaysLoaded = true;
+                this.apiEvents = data.map((event) => ({
+                    ...event,
+                    dateLabel: event.dateLabel || formatEventDate(event.date)
+                }));
+                this.catalogLoaded = true;
             } catch (error) {
-                console.error('Помилка завантаження свят Nager.Date:', error);
+                console.error('Помилка завантаження локального каталогу:', error);
                 if (error.status === 404) {
-                    this.holidayError = 'Дані про події не знайдено';
+                    this.catalogError = 'Дані про події не знайдено';
                 } else if (error.status) {
-                    this.holidayError = `Сервіс свят повернув помилку (HTTP ${error.status}). Спробуйте ще раз пізніше.`;
+                    this.catalogError = `Сервер подій повернув помилку (HTTP ${error.status}). Спробуйте ще раз пізніше.`;
                 } else if (error.name === 'SyntaxError') {
-                    this.holidayError = 'Сервіс свят повернув дані в неочікуваному форматі.';
+                    this.catalogError = 'Сервер подій повернув дані в неочікуваному форматі.';
                 } else {
-                    this.holidayError = 'Не вдалося завантажити події. Перевірте з’єднання та спробуйте ще раз';
+                    this.catalogError = 'Не вдалося завантажити події. Перевірте з’єднання та спробуйте ще раз';
                 }
             } finally {
                 this.loading = false;
-                this.initialHolidaysPending = false;
+                this.initialEventsPending = false;
             }
         }
     }
