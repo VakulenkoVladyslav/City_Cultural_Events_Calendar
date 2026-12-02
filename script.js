@@ -96,7 +96,8 @@ function formatEventDate(date) {
 const SAVED_EVENTS_KEY = 'city-events:savedEvents:v1';
 const MIGRATED_KEY = 'city-events:savedEvents:migrated:v1';
 const SAVED_STORE = 'savedEvents';
-const SAVED_OPTIONAL_FIELDS = ['category', 'datetime', 'dateLabel', 'englishName', 'description'];
+const CARD_OPTIONAL_FIELDS = ['datetime', 'dateLabel', 'englishName', 'description'];
+const SAVED_OPTIONAL_FIELDS = ['category', ...CARD_OPTIONAL_FIELDS];
 let dbConnection;
 
 // Створює звичайний об’єкт зі знімком даних картки.
@@ -125,7 +126,40 @@ function validateSavedItems(items) {
     })) {
         throw new SyntaxError('Некоректна структура обраних подій');
     }
-    return items;
+    return items.map(({ id, date, name, location, ...details }) => ({
+        id, date, name, location,
+        ...copyTextFields(details, SAVED_OPTIONAL_FIELDS)
+    }));
+}
+
+// Пропускає до картки лише дозволені текстові поля.
+function copyTextFields(source, fields) {
+    return Object.fromEntries(fields
+        .filter((field) => Object.hasOwn(source, field) && typeof source[field] === 'string')
+        .map((field) => [field, source[field]]));
+}
+
+function normalizeCatalog(items) {
+    const required = ['id', 'title', 'category', 'date'];
+    const optional = [...CARD_OPTIONAL_FIELDS, 'location'];
+    const ids = new Set();
+    if (!Array.isArray(items) || !items.every((event) => {
+        if (!event || !required.every((field) => Object.hasOwn(event, field) &&
+            typeof event[field] === 'string' && event[field].trim()) ||
+            ids.has(event.id) || !Number.isFinite(calendarTimestamp(event.date)) ||
+            !optional.every((field) => event[field] === undefined || typeof event[field] === 'string')) {
+            return false;
+        }
+        ids.add(event.id);
+        return true;
+    })) {
+        throw new SyntaxError('Некоректна структура JSON від API подій');
+    }
+
+    return items.map((event) => ({
+        ...copyTextFields(event, [...required, ...optional]),
+        dateLabel: event.dateLabel || formatEventDate(event.date)
+    }));
 }
 
 // Записує JSON обраного для навчального режиму localStorage.
@@ -659,26 +693,7 @@ Vue.createApp({
                     throw error;
                 }
 
-                const data = await response.json();
-                const optionalFields = ['description', 'location', 'datetime', 'dateLabel', 'englishName'];
-                const ids = new Set();
-                if (!Array.isArray(data) || !data.every((event) => {
-                    if (!event || !['id', 'title', 'category', 'date'].every((field) =>
-                        typeof event[field] === 'string' && event[field].trim()
-                    ) || ids.has(event.id) || !Number.isFinite(calendarTimestamp(event.date)) ||
-                        !optionalFields.every((field) => event[field] === undefined || typeof event[field] === 'string')) {
-                        return false;
-                    }
-                    ids.add(event.id);
-                    return true;
-                })) {
-                    throw new SyntaxError('Некоректна структура JSON від API подій');
-                }
-
-                this.apiEvents = data.map((event) => ({
-                    ...event,
-                    dateLabel: event.dateLabel || formatEventDate(event.date)
-                }));
+                this.apiEvents = normalizeCatalog(await response.json());
                 this.catalogLoaded = true;
             } catch (error) {
                 console.error('Помилка завантаження локального каталогу:', error);

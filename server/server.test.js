@@ -18,6 +18,7 @@ async function expectJson(path, status, options) {
     const response = await fetch(origin + path, options);
     assert.equal(response.status, status);
     assert.equal(response.headers.get('content-type'), 'application/json; charset=utf-8');
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
     return { response, body: await response.json() };
 }
 
@@ -64,6 +65,7 @@ test('роздає лише дозволені клієнтські ресурс
         const response = await fetch(origin + path);
         assert.equal(response.status, 200);
         assert.equal(response.headers.get('content-type'), type + '; charset=utf-8');
+        assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
         assert.ok((await response.text()).length > 0);
     }
     for (const path of ['/missing.js', '/.git/config', '/server/server.js', '/server/data/events.json',

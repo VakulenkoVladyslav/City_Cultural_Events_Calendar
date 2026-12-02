@@ -15,7 +15,11 @@ const assets = new Map([
 ]);
 
 function send(response, status, contentType, body, headers = {}) {
-    response.writeHead(status, { 'Content-Type': contentType, ...headers });
+    response.writeHead(status, {
+        'Content-Type': contentType,
+        'X-Content-Type-Options': 'nosniff',
+        ...headers
+    });
     response.end(body);
 }
 
