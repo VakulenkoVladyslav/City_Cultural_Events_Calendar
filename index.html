@@ -9,94 +9,97 @@
     <script src="script.js" defer></script>
 </head>
 <body>
-    <header>
-        <div class="page-width header-inner">
-            <h1>Афіша подій міста</h1>
-            <nav>
-                <a href="#events">Події</a>
-                <a href="#saved-events">Обрані події</a>
-                <a href="#selected-event">Обрана подія</a>
-            </nav>
-        </div>
-    </header>
+    <div id="events-app" v-cloak @click="handleRouteClick">
+        <header>
+            <div class="page-width header-inner">
+                <h1>Афіша подій міста</h1>
+                <nav aria-label="Основна навігація">
+                    <a href="#/" data-link :aria-current="route.view === 'home' ? 'page' : null">Події</a>
+                    <a href="#/saved" data-link :aria-current="route.view === 'saved' ? 'page' : null">Обрані події</a>
+                </nav>
+            </div>
+        </header>
 
-    <div class="page-width layout">
-        <main id="events-app" v-cloak>
-            <section>
-                <h2 id="add-event-heading">Додати подію</h2>
-                <form id="add-event-form" class="event-form" aria-labelledby="add-event-heading" @submit.prevent="addEvent">
-                    <label for="event-title">Назва</label>
-                    <input type="text" id="event-title" name="title" required pattern=".{3,}" aria-describedby="event-title-error"
-                           ref="titleInput" v-model="form.title" :aria-invalid="titleError ? 'true' : null"
-                           @input="validateTitle($event.target)" @invalid="validateTitle($event.target)">
-                    <p id="event-title-error" class="form-error" aria-live="polite">{{ titleError }}</p>
+        <main class="page-width route-page">
+            <p class="form-status" role="status" aria-live="polite">{{ savedMessage }}</p>
+            <p class="form-error" aria-live="polite">{{ savedError }}</p>
 
-                    <label for="event-category">Категорія</label>
-                    <select id="event-category" name="category" required v-model="form.category">
-                        <option value="">Оберіть категорію</option>
-                        <option value="Концерт">Концерт</option>
-                        <option value="Виставка">Виставка</option>
-                        <option value="Театр">Театр</option>
-                    </select>
+            <template v-if="route.view === 'home'">
+                <h2 ref="pageHeading" class="route-heading" tabindex="-1">Події міста</h2>
+                <section>
+                    <h2 id="add-event-heading">Додати подію</h2>
+                    <form id="add-event-form" class="event-form" aria-labelledby="add-event-heading" @submit.prevent="addEvent">
+                        <label for="event-title">Назва</label>
+                        <input type="text" id="event-title" name="title" required pattern=".{3,}" aria-describedby="event-title-error"
+                               ref="titleInput" v-model="form.title" :aria-invalid="titleError ? 'true' : null"
+                               @input="validateTitle($event.target)" @invalid="validateTitle($event.target)">
+                        <p id="event-title-error" class="form-error" aria-live="polite">{{ titleError }}</p>
 
-                    <label for="event-date">Дата</label>
-                    <input type="date" id="event-date" name="date" required v-model="form.date">
+                        <label for="event-category">Категорія</label>
+                        <select id="event-category" name="category" required v-model="form.category">
+                            <option value="">Оберіть категорію</option>
+                            <option value="Концерт">Концерт</option>
+                            <option value="Виставка">Виставка</option>
+                            <option value="Театр">Театр</option>
+                        </select>
 
-                    <button class="submit-event" type="submit">Додати подію</button>
-                    <p id="event-form-status" class="form-status" role="status" aria-live="polite">{{ formMessage }}</p>
-                </form>
-            </section>
+                        <label for="event-date">Дата</label>
+                        <input type="date" id="event-date" name="date" required v-model="form.date">
 
-            <section id="upcoming-events" aria-labelledby="upcoming-events-heading">
-                <h2 id="upcoming-events-heading">Найближчі події</h2>
-                <p>Шкала наближення: 0 % за 30 днів або раніше, 100 % у день події.</p>
-                <transition-group v-if="upcomingEvents.length" name="upcoming" tag="div" class="event-grid" appear
-                                  @leave="(_element, done) => done()">
-                    <event-card v-for="event in upcomingEvents" :key="event.id"
-                                v-bind="event" :today="today" :is-saved="savedIds.has(event.id)"
-                                :storage-disabled="storageDisabled" @toggle-saved="toggleSaved"></event-card>
-                </transition-group>
-                <p v-else>Найближчих подій поки немає.</p>
-            </section>
+                        <button class="submit-event" type="submit">Додати подію</button>
+                        <p id="event-form-status" class="form-status" role="status" aria-live="polite">{{ formMessage }}</p>
+                    </form>
+                </section>
 
-            <section id="events">
-                <h2>Події</h2>
-                <p>Початкові події наведено як демонстраційні приклади.</p>
-                <div class="holiday-source">
-                    <p>Свята України за 2026 рік із Nager.Date показано як загальноміські події.</p>
-                    <div id="holidays-controls" :aria-busy="loading">
-                        <button id="refresh-holidays" type="button" :disabled="loading" @click="loadHolidays">Оновити свята</button>
-                    </div>
-                    <p id="holidays-loading" class="form-status" role="status" aria-live="polite">{{ loading ? 'Завантаження свят…' : '' }}</p>
-                    <p id="holidays-status" class="form-status" role="status" aria-live="polite">{{ holidayMessage }}</p>
-                    <p id="holidays-error" class="form-error" aria-live="polite">{{ holidayError }}</p>
-                </div>
-
-                <div id="event-filters" class="event-filters" role="group" aria-label="Фільтр за категорією">
-                    <button v-for="filter in filters" :key="filter.category" type="button"
-                            :data-category="filter.category" :aria-pressed="activeCategory === filter.category"
-                            @click="activeCategory = filter.category">{{ filter.label }}</button>
-                </div>
-
-                <p id="events-count" aria-live="polite">Кількість подій: {{ visibleCount }}</p>
-
-                <div class="event-grid" id="events-list">
-                    <template v-if="visibleCount">
-                        <event-card v-for="event in visibleEvents" :key="event.id"
+                <section id="upcoming-events" aria-labelledby="upcoming-events-heading">
+                    <h2 id="upcoming-events-heading">Найближчі події</h2>
+                    <p>Шкала наближення: 0 % за 30 днів або раніше, 100 % у день події.</p>
+                    <transition-group v-if="upcomingEvents.length" name="upcoming" tag="div" class="event-grid" appear
+                                      @leave="(_element, done) => done()">
+                        <event-card v-for="event in upcomingEvents" :key="event.id"
                                     v-bind="event" :today="today" :is-saved="savedIds.has(event.id)"
                                     :storage-disabled="storageDisabled" @toggle-saved="toggleSaved"></event-card>
-                    </template>
-                    <p v-else class="events-empty">Немає подій для відображення.</p>
-                </div>
-            </section>
+                    </transition-group>
+                    <p v-else>Найближчих подій поки немає.</p>
+                </section>
 
-            <section id="saved-events" aria-labelledby="saved-events-heading">
-                <h2 id="saved-events-heading">Обрані події</h2>
+                <section id="events">
+                    <h2>Події</h2>
+                    <p>Початкові події наведено як демонстраційні приклади.</p>
+                    <div class="holiday-source">
+                        <p>Свята України за 2026 рік із Nager.Date показано як загальноміські події.</p>
+                        <div id="holidays-controls" :aria-busy="loading">
+                            <button id="refresh-holidays" type="button" :disabled="loading" @click="loadHolidays">Оновити свята</button>
+                        </div>
+                        <p id="holidays-loading" class="form-status" role="status" aria-live="polite">{{ loading ? 'Завантаження свят…' : '' }}</p>
+                        <p id="holidays-status" class="form-status" role="status" aria-live="polite">{{ holidayMessage }}</p>
+                        <p id="holidays-error" class="form-error" aria-live="polite">{{ holidayError }}</p>
+                    </div>
+
+                    <div id="event-filters" class="event-filters" role="group" aria-label="Фільтр за категорією">
+                        <button v-for="filter in filters" :key="filter.category" type="button"
+                                :data-category="filter.category" :aria-pressed="activeCategory === filter.category"
+                                @click="activeCategory = filter.category">{{ filter.label }}</button>
+                    </div>
+
+                    <p id="events-count" aria-live="polite">Кількість подій: {{ visibleCount }}</p>
+
+                    <div class="event-grid" id="events-list">
+                        <template v-if="visibleCount">
+                            <event-card v-for="event in visibleEvents" :key="event.id"
+                                        v-bind="event" :today="today" :is-saved="savedIds.has(event.id)"
+                                        :storage-disabled="storageDisabled" @toggle-saved="toggleSaved"></event-card>
+                        </template>
+                        <p v-else class="events-empty">Немає подій для відображення.</p>
+                    </div>
+                </section>
+            </template>
+
+            <section v-else-if="route.view === 'saved'" id="saved-events" aria-labelledby="saved-events-heading">
+                <h2 id="saved-events-heading" ref="pageHeading" class="route-heading" tabindex="-1">Обрані події</h2>
                 <p>Сховище: {{ storageMode }}.</p>
                 <p v-if="savedLoading" role="status">Завантаження обраного…</p>
                 <p v-else aria-live="polite">В обраному: {{ savedCount }}</p>
-                <p class="form-status" role="status" aria-live="polite">{{ savedMessage }}</p>
-                <p class="form-error" aria-live="polite">{{ savedError }}</p>
                 <div v-if="savedCount" class="event-grid">
                     <event-card v-for="event in savedCards" :key="event.id"
                                 v-bind="event" :today="today" :is-saved="true"
@@ -106,16 +109,28 @@
                 </div>
                 <p v-else-if="!savedLoading && !savedError">У вас ще немає обраних подій.</p>
             </section>
-        </main>
 
-        <aside id="selected-event" aria-labelledby="selected-event-heading">
-            <h2 id="selected-event-heading">Обрана подія</h2>
-            <h3>Джазовий вечір у парку</h3>
-            <p>Демонстраційна подія. Міський джазовий ансамбль виконає класичні композиції та імпровізації.</p>
-            <p class="event-date">Дата й час: <time datetime="2026-12-12T18:00">12 грудня 2026 року, 18:00</time></p>
-            <p class="event-meta">Місце: літня сцена міського парку.</p>
-            <p class="event-meta">Вартість: безкоштовно.</p>
-        </aside>
+            <section v-else-if="route.view === 'details'" aria-labelledby="event-details-heading">
+                <h2 id="event-details-heading" ref="pageHeading" class="route-heading" tabindex="-1">Деталі події</h2>
+                <div class="route-links">
+                    <a href="#/" data-link>До списку подій</a>
+                    <a href="#/saved" data-link>До обраних подій</a>
+                </div>
+                <event-card v-if="detailEvent" :key="detailEvent.id" v-bind="detailEvent" :today="today"
+                            :is-saved="savedIds.has(detailEvent.id)" :show-details-link="false"
+                            :storage-disabled="storageDisabled" @toggle-saved="toggleSaved"></event-card>
+                <p v-else-if="initialHolidaysPending || savedLoading" role="status">Завантаження даних події…</p>
+                <template v-else>
+                    <p>Подію не знайдено.</p>
+                    <p v-if="holidayError" class="form-error">{{ holidayError }}</p>
+                </template>
+            </section>
+
+            <section v-else aria-labelledby="missing-page-heading">
+                <h2 id="missing-page-heading" ref="pageHeading" class="route-heading" tabindex="-1">Сторінку не знайдено</h2>
+                <a href="#/" data-link>На головну</a>
+            </section>
+        </main>
     </div>
 
     <footer class="page-width">

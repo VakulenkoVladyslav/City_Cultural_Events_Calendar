@@ -3,6 +3,35 @@
 const API_URL = 'https://date.nager.at/api/v3/PublicHolidays/2026/UA';
 const DAY_MS = 86400000;
 const APPROACH_DAYS = 30;
+const SITE_TITLE = 'Афіша подій міста';
+const routes = [
+    { pattern: /^\/$/, view: () => ({ view: 'home', title: 'Події' }) },
+    { pattern: /^\/events\/[^/]+$/, view: (id) => ({ view: 'details', title: 'Деталі події', id }) },
+    { pattern: /^\/saved$/, view: () => ({ view: 'saved', title: 'Обрані події' }) }
+];
+
+function matchRoute(path) {
+    const [, , encodedId] = path.split('/');
+    for (const { pattern, view } of routes) {
+        if (pattern.test(path)) {
+            try {
+                return view(encodedId === undefined ? undefined : decodeURIComponent(encodedId));
+            } catch (error) {
+                if (!(error instanceof URIError)) {
+                    throw error;
+                }
+                break;
+            }
+        }
+    }
+    return { view: 'not-found', title: 'Сторінку не знайдено' };
+}
+
+function navigate(path) {
+    if (location.hash !== '#' + path) {
+        location.hash = path;
+    }
+}
 
 const initialEvents = [
     {
@@ -228,6 +257,7 @@ const EventCard = {
         isSaved: Boolean,
         canUpdateSaved: Boolean,
         storageDisabled: Boolean,
+        showDetailsLink: { type: Boolean, default: true },
         title: { type: String, required: true },
         category: { type: String, required: true },
         date: { type: String, required: true },
@@ -273,6 +303,9 @@ const EventCard = {
         },
         progressLabel() {
             return this.approachProgress === null ? '' : this.approachProgress.toFixed(1).replace(/\.0$/, '').replace('.', ',');
+        },
+        detailsHref() {
+            return '#/events/' + encodeURIComponent(this.id);
         },
         dayMessage() {
             const days = this.daysUntilEvent;
@@ -329,6 +362,8 @@ const EventCard = {
                     Оновити збережену версію
                 </button>
             </div>
+            <a v-if="showDetailsLink" class="event-details-link" :href="detailsHref" data-link
+               :aria-label="'Детальніше: ' + title">Детальніше</a>
         </article>
     `
 };
@@ -338,6 +373,7 @@ Vue.createApp({
     data() {
         return {
             events: initialEvents.map((event) => ({ ...event })),
+            route: matchRoute(location.hash.slice(1) || '/'),
             apiEvents: [],
             filters: [
                 { category: '', label: 'Усі' },
@@ -360,6 +396,7 @@ Vue.createApp({
             today: localCalendarDate(),
             midnightTimer: null,
             loading: false,
+            initialHolidaysPending: true,
             holidaysLoaded: false,
             holidayError: ''
         };
@@ -387,6 +424,18 @@ Vue.createApp({
         },
         allEvents() {
             return [...this.events, ...this.apiEvents];
+        },
+        detailEvent() {
+            if (this.route.view !== 'details') {
+                return null;
+            }
+            return this.allEvents.find((event) => event.id === this.route.id)
+                || this.savedCards.find((event) => event.id === this.route.id)
+                || null;
+        },
+        pageTitle() {
+            const title = this.detailEvent ? this.detailEvent.title : this.route.title;
+            return `${title} — ${SITE_TITLE}`;
         },
         upcomingEvents() {
             const today = calendarTimestamp(this.today);
@@ -418,17 +467,56 @@ Vue.createApp({
             return `Завантажено свят: ${this.apiEvents.length}.${hint}`;
         }
     },
+    watch: {
+        pageTitle(title) {
+            document.title = title;
+        }
+    },
     mounted() {
+        if (!location.hash) {
+            history.replaceState(history.state, '', '#/');
+        }
+        window.addEventListener('hashchange', this.syncRoute);
+        this.syncRoute();
         this.refreshToday();
         document.addEventListener('visibilitychange', this.refreshToday);
         this.loadHolidays();
         this.initializeSavedEvents();
     },
     beforeUnmount() {
+        window.removeEventListener('hashchange', this.syncRoute);
         clearTimeout(this.midnightTimer);
         document.removeEventListener('visibilitychange', this.refreshToday);
     },
     methods: {
+        syncRoute() {
+            this.route = matchRoute(location.hash.slice(1) || '/');
+            document.title = this.pageTitle;
+            this.$nextTick(() => {
+                this.$refs.pageHeading?.focus();
+                if (this.$refs.titleInput && this.titleError) {
+                    this.$refs.titleInput.setCustomValidity(this.titleError);
+                }
+            });
+        },
+        handleRouteClick(event) {
+            if (event.defaultPrevented || event.button !== 0 ||
+                event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+                return;
+            }
+            const link = event.target.closest?.('a[data-link]');
+            if (!link || link.hasAttribute('download') ||
+                (link.target && link.target.toLowerCase() !== '_self')) {
+                return;
+            }
+            const url = new URL(link.href);
+            if (url.origin !== location.origin || url.pathname !== location.pathname ||
+                url.search !== location.search || !url.hash.startsWith('#/')) {
+                return;
+            }
+            event.preventDefault();
+            navigate(url.hash.slice(1));
+        },
         async initializeSavedEvents() {
             try {
                 if (this.storageMode === 'localStorage') {
@@ -607,6 +695,7 @@ Vue.createApp({
                 }
             } finally {
                 this.loading = false;
+                this.initialHolidaysPending = false;
             }
         }
     }

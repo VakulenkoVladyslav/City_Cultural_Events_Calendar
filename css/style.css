@@ -107,14 +107,42 @@ nav a:focus-visible {
     outline-offset: 3px;
 }
 
-.layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-lg);
+nav a[aria-current="page"] {
+    font-weight: 700;
+    text-decoration-thickness: 2px;
+}
+
+.route-page {
     padding-top: var(--space-lg);
 }
 
-.layout > *, .event-card {
+.route-heading:focus-visible {
+    outline: 2px solid var(--emphasis);
+    outline-offset: 3px;
+}
+
+.route-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm) var(--space-md);
+    margin-bottom: var(--space-md);
+}
+
+.route-page a {
+    color: var(--emphasis);
+}
+
+.route-page a:focus-visible {
+    outline: 2px solid var(--emphasis);
+    outline-offset: 2px;
+}
+
+.event-details-link {
+    display: inline-block;
+    margin-top: var(--space-sm);
+}
+
+.event-card {
     min-width: 0;
 }
 
@@ -329,14 +357,8 @@ button:disabled, button:disabled:hover {
     font-size: var(--small-text);
 }
 
-.event-card p:last-child, aside p:last-child, footer p:last-child {
+.event-card p:last-child, footer p:last-child {
     margin-bottom: 0;
-}
-
-#selected-event {
-    padding: var(--space-md);
-    border: 1px solid var(--detail-border);
-    background-color: var(--details);
 }
 
 footer.page-width {
@@ -369,11 +391,6 @@ footer a {
 
     h1 {
         font-size: 2.5rem;
-    }
-
-    .layout {
-        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-        align-items: start;
     }
 
     .event-grid {
